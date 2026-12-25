@@ -1,0 +1,14 @@
+# Overlay on ekf.yaml for fusion:=rejection (loaded after ekf.yaml).
+# Alternative baseline: no gate, no state machine; robot_localization's own
+# Mahalanobis outlier rejection. A measurement is rejected when its squared
+# Mahalanobis distance to the predicted state exceeds threshold^2, i.e. the
+# threshold is in "sigmas". INITIAL GUESSES:
+#   odom0 twist (vx, vy, vyaw: 3 dof): 4.0 -> chi2(16, 3 dof) ~ 0.1 % nominal rejects
+#   imu0 twist (vyaw: 1 dof):          4.0 -> ~ 0.006 % nominal rejects
+# Known weakness: a persistent fault (bias, slip) shifts the state itself, after
+# which the faulty sensor is no longer an outlier; and a long rejection streak
+# can lock a sensor out until the state covariance has grown.
+ekf_filter_node:
+  ros__parameters:
+    odom0_twist_rejection_threshold: 4.0
+    imu0_twist_rejection_threshold: 4.0

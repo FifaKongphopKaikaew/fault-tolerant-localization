@@ -1,0 +1,9 @@
+scenario:
+  name: scan_dropout
+  description: LiDAR stops publishing from t=20 s for 10 s (AMCL loses its correction).
+  faults:
+    - name: lidar_lost
+      sensor: scan
+      type: dropout
+      start: 20.0
+      duration: 10.0

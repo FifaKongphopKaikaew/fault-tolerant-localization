@@ -1,0 +1,60 @@
+health_monitor:
+  ros__parameters:
+    use_sim_time: true
+    eval_rate: 20.0
+    diagnostics_rate: 5.0
+
+    # Hysteresis applied to every check
+    confirm_time: 0.5     # condition must hold this long to raise an alarm
+    clear_time: 2.0       # and be gone this long to clear it
+
+    # Rate / latency
+    rate_window: 2.0
+    min_rate_ratio: 0.6
+    max_latency: 0.15
+
+    # Spike detector (3-point isolated-outlier test)
+    spike_window_size: 40
+    spike_k: 6.0
+    spike_count_window: 2.0
+    spike_max_count: 3
+    spike_floor:
+      odom_linear_x: 0.15
+      odom_angular_z: 0.3
+      imu_angular_velocity_z: 0.3
+
+    # Cross-sensor consistency (2-out-of-3 voting with /cmd_vel)
+    ema_tau: 0.3
+    cmd_topic: /cmd_vel
+    cmd_timeout: 1.0
+    cmd_vel_stamped: false          # overridden by launch arg cmd_vel_stamped
+    # Tuned offline by replaying 45 usable bags (analysis/tuning/tuning.md).
+    # Rule: abs threshold = 2 x max nominal 0.5 s-sustained residual, rounded up
+    # to 0.01; ema_tau / confirm_time unchanged (0.3 s / 0.5 s were best).
+    yaw_rate_threshold: 0.04        # rad/s (was 0.08; nominal max 0.016 -> 2.6x margin; gyro drift delay 32 s -> 18 s)
+    yaw_rate_rel_threshold: 0.1     # + 10 % of |commanded yaw rate| (was 0.2; 0.0 gave odom vote FPs at abs <= 0.03, 0.1 keeps turn-lag margin)
+    linear_threshold: 0.04          # m/s (unchanged; nominal max 0.018 at rel 0.1 -> 2.2x margin)
+    linear_rel_threshold: 0.1       # + 10 % of |commanded speed| (was 0.15; 1.5x slip now visible above 0.10 m/s instead of 0.114 m/s)
+
+    # Per-sensor settings. Check the rates printed by the launch file
+    # (patched SDF report) or `ros2 topic hz` and adjust expected_rate.
+    odom:
+      topic: /wheel/odom
+      expected_rate: 30.0
+      timeout: 0.3
+      frozen_count: 15
+    imu:
+      topic: /imu/data
+      expected_rate: 100.0
+      timeout: 0.1
+      frozen_count: 30
+    scan:
+      topic: /scan
+      expected_rate: 5.0
+      timeout: 0.8
+      frozen_count: 4
+    fused:
+      topic: /odom
+      expected_rate: 30.0
+      timeout: 0.3
+      frozen_count: 0

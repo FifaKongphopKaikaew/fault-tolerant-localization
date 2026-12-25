@@ -1,0 +1,34 @@
+fault_injector:
+  ros__parameters:
+    use_sim_time: true
+    # scenario_file is set by the launch file (argument scenario:=<name>)
+    random_seed: 42
+    active_faults_topic: /fault_injector/active_faults
+    status_rate: 5.0
+
+    odom:
+      input_topic: /odom_raw
+      output_topic: /wheel/odom
+      frame_id: odom
+      child_frame_id: base_footprint
+      # Nominal noise (Gazebo's diff drive is noiseless). Keep variances
+      # consistent with these: variance = std^2.
+      linear_noise_std: 0.02
+      angular_noise_std: 0.03
+      linear_variance: 0.0004
+      angular_variance: 0.0009
+      integrate_pose: true
+
+    imu:
+      input_topic: /imu_raw
+      output_topic: /imu/data
+      frame_id: imu_link
+      # IMU noise itself is set in the SDF (launch args imu_gyro_noise / imu_accel_noise).
+      angular_velocity_variance: 0.0001
+      linear_acceleration_variance: 0.0025
+      orientation_variance: 0.001
+
+    scan:
+      input_topic: /scan_raw
+      output_topic: /scan
+      frame_id: base_scan

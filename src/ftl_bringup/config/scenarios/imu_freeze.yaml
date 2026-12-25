@@ -1,0 +1,9 @@
+scenario:
+  name: imu_freeze
+  description: IMU keeps repeating the same reading (stuck sensor) from t=20 s for 15 s.
+  faults:
+    - name: imu_stuck
+      sensor: imu
+      type: freeze
+      start: 20.0
+      duration: 15.0

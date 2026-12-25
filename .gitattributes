@@ -1,0 +1,6 @@
+# Keep Unix line endings so the files still work after editing on Windows.
+* text=auto eol=lf
+*.png binary
+*.pgm binary
+*.db3 binary
+*.mcap binary

@@ -1,0 +1,10 @@
+scenario:
+  name: imu_stamp_offset
+  description: IMU timestamps 0.5 s in the past (clock error) from t=20 s for 20 s.
+  faults:
+    - name: imu_clock_error
+      sensor: imu
+      type: stamp_offset
+      start: 20.0
+      duration: 20.0
+      offset: 0.5

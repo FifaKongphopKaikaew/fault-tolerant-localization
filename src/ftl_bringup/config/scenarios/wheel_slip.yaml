@@ -1,0 +1,18 @@
+scenario:
+  name: wheel_slip
+  description: Wheels slip - odometry reports 50 % more speed and 40 % less turning than reality, from t=20 s for 15 s.
+  faults:
+    - name: slip_linear
+      sensor: odom
+      type: scale
+      field: linear_x
+      start: 20.0
+      duration: 15.0
+      factor: 1.5
+    - name: slip_angular
+      sensor: odom
+      type: scale
+      field: angular_z
+      start: 20.0
+      duration: 15.0
+      factor: 0.6

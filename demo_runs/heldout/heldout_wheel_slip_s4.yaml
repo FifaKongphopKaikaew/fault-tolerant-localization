@@ -1,0 +1,18 @@
+scenario:
+  name: heldout_wheel_slip
+  description: 'Held-out wheel_slip: random start in [25.0, 55.0] s (see faults).'
+  faults:
+  - name: slip_linear
+    sensor: odom
+    type: scale
+    field: linear_x
+    start: 50.5
+    duration: 20.0
+    factor: 1.3
+  - name: slip_angular
+    sensor: odom
+    type: scale
+    field: angular_z
+    start: 50.5
+    duration: 20.0
+    factor: 0.75

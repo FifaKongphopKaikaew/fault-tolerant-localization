@@ -1,0 +1,90 @@
+# Part 4: adaptive fusion (used with fusion:=adaptive).
+# All numbers are INITIAL GUESSES - tune them from nominal / fault runs.
+#
+#   /wheel/odom, /imu/data --> fusion_gate --> /adaptive_fusion/{wheel/odom,imu/data} --> EKF
+#   /health_monitor/sensor_health --> fusion_gate, adaptive_supervisor, map_odom_keeper
+#   adaptive_supervisor --> /adaptive_fusion/state, /adaptive_fusion/events,
+#                           /diagnostics, /speed_limit (Nav2 controller_server)
+#   map_odom_keeper (nav.launch.py, AMCL tf_broadcast:=false) --> TF map->odom
+
+fusion_gate:
+  ros__parameters:
+    use_sim_time: true
+    health_topic: /health_monitor/sensor_health
+    health_timeout: 1.0          # s without a health report -> pass everything (fail-safe)
+    odom:
+      input_topic: /wheel/odom
+      output_topic: /adaptive_fusion/wheel/odom
+      # WARN -> variance x factor. Nominal twist variances are 4e-4 (v) and
+      # 9e-4 (w), so x10 makes the wheels ~3x less trusted (std).
+      inflate_factor: 10.0
+    imu:
+      input_topic: /imu/data
+      output_topic: /adaptive_fusion/imu/data
+      # Gyro variance is 1e-4 (10x tighter than the wheel yaw rate); x100 puts
+      # an IMU in WARN on par with the wheels.
+      inflate_factor: 100.0
+    # ERROR on a single channel -> its variance is raised to this value
+    # (= effectively ignored). ERROR on every channel -> message not forwarded.
+    drop_variance: 1000.0
+    # After ERROR clears, a channel stays inflated this long before full trust.
+    probation_time: 2.0
+    # Health checks the gate does not act on. low_rate flickers briefly on
+    # nominal runs (rate window filling at start-up) and a slow sensor is not
+    # a wrong sensor; timeouts are still caught by 'timeout'.
+    ignore_checks: [low_rate]
+    status_rate: 2.0             # /adaptive_fusion/gate JSON (also on every change)
+
+adaptive_supervisor:
+  ros__parameters:
+    use_sim_time: true
+    health_topic: /health_monitor/sensor_health
+    health_timeout: 1.0          # no health report -> CRITICAL
+    eval_rate: 10.0
+    diagnostics_rate: 2.0
+    # RECOVERING -> NORMAL after this long with every sensor OK (hysteresis).
+    recovering_hold: 3.0
+    # LiDAR ERROR longer than this -> CRITICAL (unaided EKF dead reckoning
+    # drifts with time; at 0.26 m/s, 15 s is ~4 m of travel).
+    max_dead_reckoning_time: 15.0
+    ignore_checks: [low_rate]    # keep in sync with fusion_gate
+    # Sensors whose WARN level already counts as DEGRADED (ERROR always does).
+    degrade_on_warn: [odom, imu, scan, fused, system]
+    speed_limit:
+      enabled: true
+      # Nav2 Jazzy controller_server subscribes to speed_limit_topic, default
+      # "speed_limit" (nav2_msgs/SpeedLimit). Values are % of max speed,
+      # 0 = no limit.
+      topic: /speed_limit
+      republish_period: 1.0      # s; also published on every state change
+      normal: 0.0
+      recovering: 80.0
+      degraded: 60.0
+      critical: 30.0
+    # While the LiDAR is ERROR, disable the scan source of Nav2's
+    # collision_monitor (dynamic param <source>.enabled); otherwise it stops
+    # the robot on the stale source and dead reckoning cannot be used.
+    collision_monitor:
+      toggle_scan_source: true
+      node: /collision_monitor
+      source: scan
+      retry_period: 1.0
+    hardware_id: ftl_turtlebot3
+
+map_odom_keeper:
+  ros__parameters:
+    use_sim_time: true
+    pose_topic: /amcl_pose
+    health_topic: /health_monitor/sensor_health
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_footprint
+    publish_rate: 20.0           # Hz, map->odom is re-stamped every tick
+    # Stamp = now + tolerance, exactly like AMCL (nav2_params amcl
+    # transform_tolerance: 1.0), so the comparison with baseline is fair. 0.2 s
+    # was tried: under CPU load Nav2's TF buffer lags and goals fail with
+    # "Transform data too old ... map to odom".
+    transform_tolerance: 1.0
+    # Ignore AMCL while the LiDAR is ERROR (keep the last good correction).
+    hold_on_scan_error: true
+    pending_timeout: 1.0         # s to wait for odom->base TF at an AMCL pose stamp

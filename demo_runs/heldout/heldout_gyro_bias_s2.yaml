@@ -1,0 +1,11 @@
+scenario:
+  name: heldout_gyro_bias
+  description: 'Held-out gyro_bias: random start in [25.0, 55.0] s (see faults).'
+  faults:
+  - name: gyro_bias
+    sensor: imu
+    type: bias
+    field: angular_velocity_z
+    start: 42.2
+    duration: 25.0
+    value: 0.1

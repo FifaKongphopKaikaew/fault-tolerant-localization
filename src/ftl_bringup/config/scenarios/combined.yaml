@@ -1,0 +1,28 @@
+scenario:
+  name: combined
+  description: Several faults in sequence, with quiet periods between them to check recovery.
+  faults:
+    - name: gyro_bias
+      sensor: imu
+      type: bias
+      field: angular_velocity_z
+      start: 20.0
+      duration: 15.0
+      value: 0.15
+    - name: slip_linear
+      sensor: odom
+      type: scale
+      field: linear_x
+      start: 50.0
+      duration: 10.0
+      factor: 1.5
+    - name: lidar_lost
+      sensor: scan
+      type: dropout
+      start: 75.0
+      duration: 8.0
+    - name: imu_stuck
+      sensor: imu
+      type: freeze
+      start: 95.0
+      duration: 10.0

@@ -1,0 +1,10 @@
+scenario:
+  name: odom_delay
+  description: Wheel odometry arrives 0.3 s late (stale data) from t=20 s for 20 s.
+  faults:
+    - name: odom_late
+      sensor: odom
+      type: delay
+      start: 20.0
+      duration: 20.0
+      delay: 0.3

@@ -1,0 +1,122 @@
+# Part 4: adaptive fusion v2 (used with fusion:=adaptive_v2).
+# Same as adaptive_fusion.yaml (v1, fusion:=adaptive, kept unchanged so the v1
+# results stay reproducible) except the lines marked "v2". Why each change:
+# analysis/adaptive_v2/diagnosis.md.
+#
+#   /wheel/odom, /imu/data --> fusion_gate --> /adaptive_fusion/{wheel/odom,imu/data} --> EKF
+#   /health_monitor/sensor_health --> fusion_gate, adaptive_supervisor, map_odom_keeper
+#   adaptive_supervisor --> /adaptive_fusion/state, /adaptive_fusion/events,
+#                           /diagnostics, /speed_limit (Nav2 controller_server)
+#   map_odom_keeper (nav.launch.py, AMCL tf_broadcast:=false) --> TF map->odom
+
+fusion_gate:
+  ros__parameters:
+    use_sim_time: true
+    health_topic: /health_monitor/sensor_health
+    health_timeout: 1.0          # s without a health report -> pass everything (fail-safe)
+    odom:
+      input_topic: /wheel/odom
+      output_topic: /adaptive_fusion/wheel/odom
+      # WARN -> variance x factor. Nominal twist variances are 4e-4 (v) and
+      # 9e-4 (w), so x10 makes the wheels ~3x less trusted (std).
+      inflate_factor: 10.0
+      substitute_linear: true    # v2 (see 'substitute' below)
+    imu:
+      input_topic: /imu/data
+      output_topic: /adaptive_fusion/imu/data
+      # Gyro variance is 1e-4 (10x tighter than the wheel yaw rate); x100 puts
+      # an IMU in WARN on par with the wheels.
+      inflate_factor: 100.0
+    # ERROR on a single channel -> its variance is raised to this value
+    # (= effectively ignored). ERROR on every channel -> message not forwarded.
+    drop_variance: 1000.0
+    # After ERROR clears, a channel stays inflated this long before full trust.
+    probation_time: 2.0
+    # Health checks the gate does not act on. low_rate flickers briefly on
+    # nominal runs (rate window filling at start-up) and a slow sensor is not
+    # a wrong sensor; timeouts are still caught by 'timeout'.
+    # v2: also 'timeout'. A timeout means the data was missing, not wrong: the
+    # messages that arrive while the monitor still latches the timeout (~1.5-2 s
+    # after an odom dropout ended) are valid and were withheld by v1, which
+    # extended the EKF's blind period. Missing data is handled by the
+    # substitution below; the supervisor still sees the timeout (DEGRADED).
+    ignore_checks: [low_rate, timeout]
+    status_rate: 2.0             # /adaptive_fusion/gate JSON (also on every change)
+    # v2 (odom.substitute_linear): never leave the EKF without a linear-velocity
+    # input. On ERROR the wheel speed is replaced by the last /cmd_vel speed
+    # (clipped), and while /wheel/odom is silent synthetic odometry carries that
+    # speed (angular variance = drop_variance; the IMU keeps the yaw rate).
+    substitute:
+      # (0.05 m/s)^2: 6x the wheels' 4e-4. In this simulation the command is
+      # tracked to 0.007 m/s RMS (wheels 0.020), a real base is worse.
+      variance: 0.0025
+      max_speed: 0.5             # m/s, velocity_smoother max_velocity (stock Nav2)
+      cmd_timeout: 0.5           # older command = controller idle -> 0 m/s
+      cmd_topic: /cmd_vel
+      cmd_stamped: false
+      input_timeout: 0.1         # s without /wheel/odom -> synthetic odometry
+      rate: 30.0                 # Hz of synthetic odometry
+
+adaptive_supervisor:
+  ros__parameters:
+    use_sim_time: true
+    health_topic: /health_monitor/sensor_health
+    health_timeout: 1.0          # no health report -> CRITICAL
+    eval_rate: 10.0
+    diagnostics_rate: 2.0
+    # RECOVERING -> NORMAL after this long with every sensor OK (hysteresis).
+    recovering_hold: 3.0
+    # LiDAR ERROR longer than this -> CRITICAL (unaided EKF dead reckoning
+    # drifts with time; at 0.26 m/s, 15 s is ~4 m of travel).
+    max_dead_reckoning_time: 15.0
+    ignore_checks: [low_rate]    # keep in sync with fusion_gate
+    # Sensors whose WARN level already counts as DEGRADED (ERROR always does).
+    degrade_on_warn: [odom, imu, scan, fused, system]
+    speed_limit:
+      enabled: true
+      # Nav2 Jazzy controller_server subscribes to speed_limit_topic, default
+      # "speed_limit" (nav2_msgs/SpeedLimit). Values are % of max speed,
+      # 0 = no limit.
+      topic: /speed_limit
+      republish_period: 1.0      # s; also published on every state change
+      normal: 0.0
+      recovering: 80.0
+      degraded: 60.0
+      critical: 30.0
+    # While the LiDAR is ERROR, disable the scan source of Nav2's
+    # collision_monitor (dynamic param <source>.enabled); otherwise it stops
+    # the robot on the stale source and dead reckoning cannot be used.
+    collision_monitor:
+      toggle_scan_source: true
+      node: /collision_monitor
+      source: scan
+      retry_period: 1.0
+    hardware_id: ftl_turtlebot3
+
+map_odom_keeper:
+  ros__parameters:
+    use_sim_time: true
+    pose_topic: /amcl_pose
+    health_topic: /health_monitor/sensor_health
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_footprint
+    publish_rate: 20.0           # Hz, map->odom is re-stamped every tick
+    # Stamp = now + tolerance, exactly like AMCL (nav2_params amcl
+    # transform_tolerance: 1.0), so the comparison with baseline is fair. 0.2 s
+    # was tried: under CPU load Nav2's TF buffer lags and goals fail with
+    # "Transform data too old ... map to odom".
+    transform_tolerance: 1.0
+    # Ignore AMCL while the LiDAR is ERROR (keep the last good correction).
+    hold_on_scan_error: true
+    pending_timeout: 1.0         # s to wait for odom->base TF at an AMCL pose stamp
+    # v2: re-initialise AMCL (/initialpose) from the held estimate when the scan
+    # returns after a gap >= scan_gap s (or when the hold ends). Otherwise AMCL
+    # applies the whole outage's motion in one step and locks onto a wrong pose.
+    reinit:
+      enabled: true
+      topic: /initialpose
+      scan_topic: /scan
+      scan_gap: 1.0
+      var_xy: 0.01               # (0.1 m)^2; dead reckoning error after 10 s ~0.04 m
+      var_yaw: 0.005             # (0.07 rad)^2

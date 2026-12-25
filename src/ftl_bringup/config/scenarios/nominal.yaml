@@ -1,0 +1,4 @@
+scenario:
+  name: nominal
+  description: No faults. Baseline run for RMSE and false-positive rate.
+  faults: []

@@ -1,0 +1,11 @@
+scenario:
+  name: imu_gyro_drift
+  description: Gyro z bias grows 0.003 rad/s every second from t=20 s for 60 s (0.18 rad/s at the end). Tests detection delay of a slowly growing fault.
+  faults:
+    - name: gyro_drift
+      sensor: imu
+      type: drift
+      field: angular_velocity_z
+      start: 20.0
+      duration: 60.0
+      rate: 0.003

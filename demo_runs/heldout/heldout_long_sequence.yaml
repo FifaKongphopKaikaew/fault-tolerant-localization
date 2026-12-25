@@ -1,0 +1,30 @@
+scenario:
+  name: heldout_long_sequence
+  description: 'Held-out long_sequence: random start in [25.0, 35.0] s (see faults).'
+  faults:
+  - name: lidar_lost
+    sensor: scan
+    type: dropout
+    start: 26.4
+    duration: 20.0
+  - name: imu_stuck
+    sensor: imu
+    type: freeze
+    start: 66.3
+    duration: 20.0
+  - name: odom_stuck
+    sensor: odom
+    type: freeze
+    start: 102.8
+    duration: 20.0
+  - name: lidar_stuck
+    sensor: scan
+    type: freeze
+    start: 102.8
+    duration: 20.0
+  - name: lidar_late
+    sensor: scan
+    type: delay
+    start: 138.1
+    duration: 25.0
+    delay: 0.5

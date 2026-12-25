@@ -1,0 +1,19 @@
+# Repeatable test route in turtlebot3_world.
+#
+# Waypoints are in the Gazebo WORLD frame (read them off Gazebo). route_runner
+# converts them to the map frame using the spawn pose (see ftl_bringup/frames.py).
+# The world has a 3 x 3 grid of pillars (radius 0.15 m) at x, y in {-1.1, 0, 1.1};
+# these points sit in the gaps between pillars.
+#
+# After building your map, validate the route against it:
+#   ros2 run ftl_bringup check_route
+route:
+  frame_id: world
+  laps: 2
+  waypoints:
+    - {x: -0.55, y: -0.55, yaw: 0.0}
+    - {x: 0.55, y: -0.55, yaw: 1.57}
+    - {x: 0.55, y: 0.55, yaw: 3.14}
+    - {x: -0.55, y: 0.55, yaw: -1.57}
+    - {x: -1.8, y: 0.0, yaw: -1.57}
+    - {x: -2.0, y: -0.5, yaw: 0.0}

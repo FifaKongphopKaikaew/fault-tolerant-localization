@@ -1,0 +1,9 @@
+scenario:
+  name: odom_dropout
+  description: Wheel odometry stops publishing from t=20 s for 5 s.
+  faults:
+    - name: odom_lost
+      sensor: odom
+      type: dropout
+      start: 20.0
+      duration: 5.0

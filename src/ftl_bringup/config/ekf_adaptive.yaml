@@ -1,0 +1,7 @@
+# Overlay on ekf.yaml for fusion:=adaptive (loaded after ekf.yaml).
+# The EKF reads the gated topics from ftl_adaptive_fusion/fusion_gate instead
+# of the fault injector outputs. Everything else stays as in ekf.yaml.
+ekf_filter_node:
+  ros__parameters:
+    odom0: /adaptive_fusion/wheel/odom
+    imu0: /adaptive_fusion/imu/data

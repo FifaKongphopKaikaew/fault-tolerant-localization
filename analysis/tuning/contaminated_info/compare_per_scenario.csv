@@ -1,0 +1,16 @@
+scenario,fault,runs,missed_before,missed_after,delay_mean_before,delay_std_before,delay_mean_after,delay_std_after,fp_before,fp_after,system_onsets_before,system_onsets_after,fp_per_min_before,fp_per_min_after
+combined,gyro_bias,5,1,1,0.7400,0.0338,0.7150,0.2344,38,44,20,26,1.0765,1.2464
+combined,slip_linear,5,3,3,4.9215,4.0185,4.7215,3.7356,38,44,20,26,1.0765,1.2464
+combined,lidar_lost,5,0,0,0.7980,0.0250,0.7980,0.0250,38,44,20,26,1.0765,1.2464
+combined,imu_stuck,5,0,0,0.5780,0.0187,0.5780,0.0187,38,44,20,26,1.0765,1.2464
+imu_freeze,imu_stuck,5,0,0,0.8472,0.0004,0.8272,0.0448,0,0,1,0,0.0000,0.0000
+imu_gyro_bias,gyro_bias,5,0,0,1.1862,0.8720,0.6462,0.0354,0,0,0,0,0.0000,0.0000
+imu_gyro_drift,gyro_drift,5,0,0,32.3664,2.7854,17.5964,1.9872,0,0,3,1,0.0000,0.0000
+imu_spikes,gyro_spikes,5,0,0,1.4464,0.0937,1.4364,0.1025,0,0,0,0,0.0000,0.0000
+imu_stamp_offset,imu_clock_error,5,0,0,0.6466,0.0005,0.6466,0.0005,0,0,0,0,0.0000,0.0000
+nominal,-,5,0,0,,,,,0,0,0,0,0.0000,0.0000
+odom_delay,odom_late,5,0,0,0.8968,0.3359,0.8468,0.3264,0,0,0,0,0.0000,0.0000
+odom_dropout,odom_lost,5,0,0,0.3368,0.0223,0.3368,0.0223,0,0,0,0,0.0000,0.0000
+scan_dropout,lidar_lost,5,0,0,0.7416,0.0611,0.7416,0.0611,26,28,6,10,1.1946,1.2864
+wheel_slip,slip_angular,5,0,0,0.7862,0.0898,0.7262,0.1041,0,0,0,0,0.0000,0.0000
+wheel_slip,slip_linear,5,0,0,0.7862,0.0898,0.7262,0.1041,0,0,0,0,0.0000,0.0000

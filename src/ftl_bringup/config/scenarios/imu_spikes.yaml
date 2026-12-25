@@ -1,0 +1,12 @@
+scenario:
+  name: imu_spikes
+  description: Random +-1.5 rad/s gyro z spikes on 5 % of messages from t=20 s for 30 s.
+  faults:
+    - name: gyro_spikes
+      sensor: imu
+      type: spike
+      field: angular_velocity_z
+      start: 20.0
+      duration: 30.0
+      probability: 0.05
+      magnitude: 1.5
